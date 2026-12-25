@@ -1,11 +1,20 @@
 #!/bin/sh
 # VMG8828-B50B first-boot Wi-Fi defaults.
 #
-# Slot map (verified against the stock boot log): PCIe 0000 = 5 GHz, PCIe 0001 = 2.4 GHz.
-# Both radios ship DISABLED and with no SSID, so nothing is ever on air by default.
-# Set /etc/config/wireless (or LuCI) and flip 'disabled' when you are ready.
+# Both radios come up immediately with an OPEN network (no encryption) so the device is
+# usable without any configuration step.
 #
-# Country: SK. Do not copy another country's limits.
+# WARNING: an open AP is reachable by anyone in range and there is no client isolation.
+#          Put a key on it before leaving it unattended:
+#            uci set wireless.default_radio0.key='yourpass'
+#            uci set wireless.default_radio1.key='yourpass'
+#            uci set wireless.default_radio0.encryption='psk2+ccmp'
+#            uci set wireless.default_radio1.encryption='psk2+ccmp'
+#            uci commit wireless && wifi
+#
+# Slot map (verified against the stock boot log): PCIe 0000 = 5 GHz, PCIe 0001 = 2.4 GHz.
+# 5 GHz is pinned to a NON-DFS channel: with no CLM blob, DFS channels (52-64, 100-140)
+# give ~30 Mbit/s and are not legally usable here.
 [ -f /etc/config/wireless ] && exit 0
 
 cat > /etc/config/wireless <<'EOF'
@@ -17,7 +26,14 @@ config wifi-device 'radio0'
 	option htmode 'HT40'
 	option country 'SK'
 	option cell_density '0'
-	option disabled '1'
+	option disabled '0'
+
+config wifi-iface 'default_radio0'
+	option device 'radio0'
+	option network 'lan'
+	option mode 'ap'
+	option ssid 'VMG8828'
+	option encryption 'none'
 
 config wifi-device 'radio1'
 	option type 'mac80211'
@@ -27,7 +43,18 @@ config wifi-device 'radio1'
 	option htmode 'VHT80'
 	option country 'SK'
 	option cell_density '0'
-	option disabled '1'
+	option disabled '0'
+
+config wifi-iface 'default_radio1'
+	option device 'radio1'
+	option network 'lan'
+	option mode 'ap'
+	option ssid 'VMG8828'
+	option encryption 'none'
 EOF
+
+chmod 600 /etc/config/wireless
+
+logger -t vmg8828-wifi "Open Wi-Fi enabled: SSID=VMG8828 on 2.4 GHz ch6 and 5 GHz ch36 (no encryption)"
 
 exit 0
