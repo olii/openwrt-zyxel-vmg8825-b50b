@@ -1,0 +1,33 @@
+#!/bin/sh
+# VMG8828-B50B first-boot Wi-Fi defaults.
+#
+# Slot map (verified against the stock boot log): PCIe 0000 = 5 GHz, PCIe 0001 = 2.4 GHz.
+# Both radios ship DISABLED and with no SSID, so nothing is ever on air by default.
+# Set /etc/config/wireless (or LuCI) and flip 'disabled' when you are ready.
+#
+# Country: SK. Do not copy another country's limits.
+[ -f /etc/config/wireless ] && exit 0
+
+cat > /etc/config/wireless <<'EOF'
+config wifi-device 'radio0'
+	option type 'mac80211'
+	option path 'platform/80070000.pcie/pci0001:00/0001:00:00.0/0001:01:00.0'
+	option band '2g'
+	option channel '6'
+	option htmode 'HT40'
+	option country 'SK'
+	option cell_density '0'
+	option disabled '1'
+
+config wifi-device 'radio1'
+	option type 'mac80211'
+	option path 'platform/80060000.pcie/pci0000:00/0000:00:00.0/0000:01:00.0'
+	option band '5g'
+	option channel '36'
+	option htmode 'VHT80'
+	option country 'SK'
+	option cell_density '0'
+	option disabled '1'
+EOF
+
+exit 0
